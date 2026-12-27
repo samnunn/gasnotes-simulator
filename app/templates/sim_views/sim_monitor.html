@@ -14,6 +14,15 @@
             title="Click to copy SimCode"
             >{{ data.sim_room_id }}</span
         >
+        <button
+            type="button"
+            class="button small dark"
+            aria-haspopup="dialog"
+            aria-controls="alarm-limits"
+            onclick="document.getElementById('alarm-limits').showModal()"
+        >
+            Limits
+        </button>
         <label class="flex align-center gap-1 yellow">
             <h3 class="mt-0 mb-0">Sound</h3>
             <input type="checkbox" role="switch" id="sound-switch" />
@@ -136,6 +145,46 @@
             .spacer {
                 flex-grow: 10;
                 min-width: 1rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #sim-toolbar-top .simcode,
+            #sim-toolbar-top h3 {
+                font-size: 1.1rem;
+            }
+
+            #sim-toolbar-top label {
+                gap: 0.5rem;
+            }
+        }
+
+        #sim-toolbar-top button:focus-visible,
+        #alarm-limits button:focus-visible {
+            outline: 2px solid white;
+        }
+
+        #sim-monitor #alarm-limits {
+            position: fixed;
+            width: min(23rem, 96vw);
+            max-width: 96vw;
+            padding-bottom: 1rem;
+            font-family: var(--sans-serif);
+
+            table {
+                width: 100%;
+                font-size: clamp(0.95rem, 4.5vw, 1.2rem);
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+
+            th:first-child {
+                text-align: left;
+                padding-right: 0.5rem;
+            }
+
+            th + th {
+                min-width: 3em;
             }
         }
 
@@ -724,6 +773,50 @@
                 data-sim-wobble-min="0"
             ></sim-readout>
         </div>
+        <dialog class="tray" id="alarm-limits" aria-labelledby="limits-title">
+            <form method="dialog" class="flex justify-between align-center gap-1">
+                <strong id="limits-title">Alarm limits</strong>
+                <button type="submit" class="button small red">Close</button>
+            </form>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Parameter</th>
+                        <th scope="col">Low</th>
+                        <th scope="col">High</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for label, colour, high, low in model.LIMIT_DATA %}
+                        <tr>
+                            <th scope="row" class="{{ colour }}">
+                                {% if low.endswith("_noninvasive") %}
+                                    NIBP
+                                {% elif low.endswith("_invasive") %}
+                                    ART
+                                {% endif %}
+                                {% if low == "limit_lower_etco2" %}et{% endif %}{{ label | striptags }}
+                                <small>
+                                    {% if low in ("limit_lower_hr", "limit_lower_rr") %}
+                                        /min
+                                    {% elif low == "limit_lower_spo2" %}
+                                        %
+                                    {% else %}
+                                        mmHg
+                                    {% endif %}
+                                </small>
+                            </th>
+                            <td>
+                                <output aria-live="off" data-sim-parameters="{{ low }}:value">--</output>
+                            </td>
+                            <td>
+                                <output aria-live="off" data-sim-parameters="{{ high }}:value">--</output>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </dialog>
     </div>
 
     {% include "components/connection_modal.html" %}
